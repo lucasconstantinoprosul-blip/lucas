@@ -1,1 +1,992 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Saldos - Dashboard Grid</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00d4ff;
+            --primary-dark: #0099cc;
+            --secondary: #1dd1a1;
+            --warning: #ff9f43;
+            --danger: #ff6b6b;
+            --bg-dark: #0f172a;
+            --bg-darker: #020617;
+            --text-primary: #f1f5f9;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            color: var(--text-primary);
+        }
+
+        /* Background Grid */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.05;
+            pointer-events: none;
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 212, 255, 0.05) 25%, rgba(0, 212, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 212, 255, 0.05) 75%, rgba(0, 212, 255, 0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 212, 255, 0.05) 25%, rgba(0, 212, 255, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 212, 255, 0.05) 75%, rgba(0, 212, 255, 0.05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+            z-index: 0;
+        }
+
+        /* Floating Orbs */
+        .blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.1;
+            mix-blend-mode: multiply;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .blob-1 {
+            width: 300px;
+            height: 300px;
+            background: #00d4ff;
+            top: 80px;
+            left: 50px;
+            animation: blob-animation 7s infinite;
+        }
+
+        .blob-2 {
+            width: 300px;
+            height: 300px;
+            background: #3b82f6;
+            top: 160px;
+            right: 50px;
+            animation: blob-animation 7s infinite 2s;
+        }
+
+        .blob-3 {
+            width: 300px;
+            height: 300px;
+            background: #a855f7;
+            bottom: 80px;
+            left: 50%;
+            animation: blob-animation 7s infinite 4s;
+        }
+
+        @keyframes blob-animation {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+
+        /* Header */
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0, 212, 255, 0.2);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 80px;
+        }
+
+        .header-title {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header-title h1 {
+            font-size: 1.875rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #00d4ff, #3b82f6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header-title p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+
+        .btn-add {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #00d4ff, #3b82f6);
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+            z-index: 101;
+        }
+
+        .btn-add:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-add:active {
+            transform: scale(0.95);
+        }
+
+        /* Container - Grid Layout */
+        .container {
+            position: fixed;
+            top: 80px;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+            z-index: 10;
+            padding: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1.5rem;
+            align-content: start;
+        }
+
+        /* Remove scrollbar styling */
+        .container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .container::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .container::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        .container::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 212, 255, 0.5);
+        }
+
+        /* Cards - SQUARE TRANSPARENT */
+        .card {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1;
+            background: transparent;
+            border: 2px solid rgba(0, 212, 255, 0.4);
+            border-radius: 0.75rem;
+            padding: 1.25rem;
+            cursor: pointer;
+            user-select: none;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 
+                0 0 20px rgba(0, 212, 255, 0.1),
+                inset 0 0 20px rgba(0, 212, 255, 0.05);
+        }
+
+        .card:hover {
+            border-color: rgba(0, 212, 255, 0.7);
+            box-shadow: 
+                0 0 30px rgba(0, 212, 255, 0.2),
+                inset 0 0 30px rgba(0, 212, 255, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .card.selected {
+            border-color: rgba(0, 212, 255, 0.9);
+            box-shadow: 
+                0 0 40px rgba(0, 212, 255, 0.4),
+                inset 0 0 30px rgba(0, 212, 255, 0.15);
+            z-index: 50;
+        }
+
+        .card.alert {
+            border-color: rgba(255, 107, 107, 0.6);
+            box-shadow: 
+                0 0 20px rgba(255, 107, 107, 0.3),
+                inset 0 0 20px rgba(255, 107, 107, 0.1);
+        }
+
+        .card.alert.selected {
+            border-color: rgba(255, 107, 107, 0.9);
+            box-shadow: 
+                0 0 40px rgba(255, 107, 107, 0.5),
+                inset 0 0 30px rgba(255, 107, 107, 0.2);
+        }
+
+        .card.alert:hover {
+            border-color: rgba(255, 107, 107, 0.8);
+            box-shadow: 
+                0 0 30px rgba(255, 107, 107, 0.4),
+                inset 0 0 30px rgba(255, 107, 107, 0.15);
+        }
+
+        .card.warning {
+            border-color: rgba(255, 159, 67, 0.5);
+            box-shadow: 
+                0 0 20px rgba(255, 159, 67, 0.2),
+                inset 0 0 20px rgba(255, 159, 67, 0.05);
+        }
+
+        .card.warning:hover {
+            border-color: rgba(255, 159, 67, 0.7);
+            box-shadow: 
+                0 0 30px rgba(255, 159, 67, 0.3),
+                inset 0 0 30px rgba(255, 159, 67, 0.1);
+        }
+
+        .card.blurred {
+            filter: blur(5px);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .card-title-section {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.25rem;
+        }
+
+        .card-id {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+        }
+
+        .card-buttons {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .btn-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            border: none;
+            background: rgba(0, 212, 255, 0.1);
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 0.25rem;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            font-size: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .btn-icon:hover {
+            background: rgba(0, 212, 255, 0.2);
+            color: var(--primary);
+            border-color: rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-icon.danger:hover {
+            background: rgba(255, 107, 107, 0.2);
+            color: var(--danger);
+            border-color: rgba(255, 107, 107, 0.4);
+        }
+
+        /* Values */
+        .card-values {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            flex-shrink: 0;
+        }
+
+        .value-item {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+            text-align: center;
+        }
+
+        .value-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            margin-bottom: 0.15rem;
+        }
+
+        .value-amount {
+            font-size: 0.85rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            color: var(--primary);
+        }
+
+        .value-amount.secondary {
+            color: var(--secondary);
+        }
+
+        /* Info Box */
+        .card-info {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            min-height: 0;
+        }
+
+        .info-item {
+            background: rgba(0, 212, 255, 0.05);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 0.375rem;
+            padding: 0.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .info-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            margin-bottom: 0.1rem;
+        }
+
+        .info-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+        }
+
+        .info-item.alert {
+            background: rgba(255, 107, 107, 0.05);
+            border-color: rgba(255, 107, 107, 0.2);
+        }
+
+        .info-item.alert .info-value {
+            color: var(--danger);
+        }
+
+        .info-item.success {
+            background: rgba(29, 209, 161, 0.05);
+            border-color: rgba(29, 209, 161, 0.2);
+        }
+
+        .info-item.success .info-value {
+            color: var(--secondary);
+        }
+
+        .info-item.warning {
+            background: rgba(255, 159, 67, 0.05);
+            border-color: rgba(255, 159, 67, 0.2);
+        }
+
+        .info-item.warning .info-value {
+            color: var(--warning);
+        }
+
+        /* Empty State */
+        .empty-state {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 400px;
+            text-align: center;
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+        }
+
+        .empty-state-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state-text {
+            color: var(--text-muted);
+        }
+
+        /* Saved Message */
+        .saved-message {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: rgba(29, 209, 161, 0.1);
+            border: 1px solid rgba(29, 209, 161, 0.3);
+            color: var(--secondary);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            animation: slideIn 0.3s ease;
+            z-index: 200;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .saved-dot {
+            width: 0.5rem;
+            height: 0.5rem;
+            background: var(--secondary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: rgba(15, 23, 42, 0.95);
+            border: 2px solid rgba(0, 212, 255, 0.4);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 0 40px rgba(0, 212, 255, 0.3);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .modal-close:hover {
+            color: var(--primary);
+        }
+
+        .modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        .form-input {
+            background: rgba(71, 85, 105, 0.3);
+            color: white;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            border-radius: 0.375rem;
+            padding: 0.75rem;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: rgba(71, 85, 105, 0.5);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+
+        .form-input[type="range"] {
+            height: 0.5rem;
+            background: linear-gradient(to right, rgba(0, 212, 255, 0.2) 0%, var(--primary) 50%, rgba(0, 212, 255, 0.2) 100%);
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .form-input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 1.5rem;
+            height: 1.5rem;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn-modal {
+            flex: 1;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.375rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #00d4ff, #3b82f6);
+            color: white;
+        }
+
+        .btn-save:hover {
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+        }
+
+        .btn-delete {
+            background: rgba(255, 107, 107, 0.2);
+            color: var(--danger);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+        }
+
+        .btn-delete:hover {
+            background: rgba(255, 107, 107, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+
+    <header class="header">
+        <div class="header-title">
+            <h1>Gestão de Saldos</h1>
+            <p>Dashboard em grade</p>
+        </div>
+        <button class="btn-add" id="btnAddFilial">
+            <span>➕</span>
+            <span>Adicionar Filial</span>
+        </button>
+    </header>
+
+    <div class="container" id="container"></div>
+
+    <!-- Modal de Edição -->
+    <div class="modal" id="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title" id="modalTitle">Editar Filial</h2>
+                <button class="modal-close" onclick="closeModal()">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Nome da Filial</label>
+                    <input type="text" class="form-input" id="inputNome" placeholder="Nome">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Saldo Inicial: <span id="saldoValue">1000</span></label>
+                    <input type="range" class="form-input" id="inputSaldoRange" min="0" max="10000" step="100" value="1000" oninput="updateSaldoValue()">
+                    <input type="number" class="form-input" id="inputSaldo" min="0" max="10000" value="1000" onchange="syncSaldoRange()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Gasto Diário: <span id="gastoValue">50</span></label>
+                    <input type="range" class="form-input" id="inputGastoRange" min="0" max="1000" step="10" value="50" oninput="updateGastoValue()">
+                    <input type="number" class="form-input" id="inputGasto" min="0" max="1000" value="50" onchange="syncGastoRange()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Data de Recarga</label>
+                    <input type="date" class="form-input" id="inputData">
+                </div>
+                <div class="modal-buttons">
+                    <button class="btn-modal btn-save" onclick="saveFilial()">Salvar</button>
+                    <button class="btn-modal btn-delete" onclick="deleteCurrentFilial()">Deletar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="saved-message-container"></div>
+
+    <script>
+        // State Management
+        let filiais = [];
+        let selectedCard = null;
+        let editingFilialId = null;
+
+        // Load data from localStorage
+        function loadFiliais() {
+            const stored = localStorage.getItem('filiais_dashboard');
+            if (stored) {
+                try {
+                    filiais = JSON.parse(stored);
+                } catch (e) {
+                    console.error('Erro ao carregar filiais:', e);
+                    filiais = [];
+                }
+            }
+            
+            if (filiais.length === 0) {
+                filiais = [
+                    {
+                        id: '1',
+                        nome: 'Filial Principal',
+                        saldo: 2500,
+                        gasto: 150,
+                        dataRecarga: new Date().toISOString().split('T')[0],
+                    }
+                ];
+                saveFiliais();
+            }
+            
+            renderCards();
+        }
+
+        // Save data to localStorage
+        function saveFiliais() {
+            try {
+                localStorage.setItem('filiais_dashboard', JSON.stringify(filiais));
+                showSavedMessage();
+            } catch (e) {
+                console.error('Erro ao salvar filiais:', e);
+            }
+        }
+
+        // Show saved message
+        function showSavedMessage() {
+            const container = document.getElementById('saved-message-container');
+            const message = document.createElement('div');
+            message.className = 'saved-message';
+            message.innerHTML = '<div class="saved-dot"></div> Dados salvos com sucesso!';
+            container.appendChild(message);
+            setTimeout(() => message.remove(), 2000);
+        }
+
+        // Add new filial
+        function addFilial() {
+            const newId = Date.now().toString();
+            const newFilial = {
+                id: newId,
+                nome: `Filial ${filiais.length + 1}`,
+                saldo: 1000,
+                gasto: 50,
+                dataRecarga: new Date().toISOString().split('T')[0],
+            };
+            filiais.push(newFilial);
+            saveFiliais();
+            renderCards();
+        }
+
+        // Delete filial
+        function deleteFilial(id) {
+            filiais = filiais.filter(f => f.id !== id);
+            saveFiliais();
+            renderCards();
+        }
+
+        // Calculate days
+        function calculateDays(saldo, gasto) {
+            if (gasto === 0) return '∞';
+            return Math.floor(saldo / gasto);
+        }
+
+        // Calculate recharge date
+        function calculateRechargeDate(saldo, gasto, baseDate) {
+            const days = calculateDays(saldo, gasto);
+            if (days === '∞') return 'N/A';
+            const date = new Date(baseDate);
+            date.setDate(date.getDate() + parseInt(days));
+            return date.toLocaleDateString('pt-BR');
+        }
+
+        // Get status class
+        function getStatusClass(dias) {
+            if (dias === '∞') return 'success';
+            const daysNum = parseInt(dias);
+            if (daysNum <= 3) return 'alert';
+            if (daysNum <= 7) return 'warning';
+            return 'success';
+        }
+
+        // Open modal
+        function openModal(filialId) {
+            editingFilialId = filialId;
+            const filial = filiais.find(f => f.id === filialId);
+            if (!filial) return;
+
+            document.getElementById('inputNome').value = filial.nome;
+            document.getElementById('inputSaldo').value = filial.saldo;
+            document.getElementById('inputSaldoRange').value = filial.saldo;
+            document.getElementById('saldoValue').textContent = filial.saldo;
+            document.getElementById('inputGasto').value = filial.gasto;
+            document.getElementById('inputGastoRange').value = filial.gasto;
+            document.getElementById('gastoValue').textContent = filial.gasto;
+            document.getElementById('inputData').value = filial.dataRecarga;
+
+            document.getElementById('modal').classList.add('active');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('modal').classList.remove('active');
+            editingFilialId = null;
+        }
+
+        // Save filial from modal
+        function saveFilial() {
+            if (!editingFilialId) return;
+
+            const filial = filiais.find(f => f.id === editingFilialId);
+            if (!filial) return;
+
+            filial.nome = document.getElementById('inputNome').value;
+            filial.saldo = parseFloat(document.getElementById('inputSaldo').value) || 0;
+            filial.gasto = parseFloat(document.getElementById('inputGasto').value) || 0;
+            filial.dataRecarga = document.getElementById('inputData').value;
+
+            saveFiliais();
+            renderCards();
+            closeModal();
+        }
+
+        // Delete current filial
+        function deleteCurrentFilial() {
+            if (!editingFilialId) return;
+            deleteFilial(editingFilialId);
+            closeModal();
+        }
+
+        // Update saldo value display
+        function updateSaldoValue() {
+            const value = document.getElementById('inputSaldoRange').value;
+            document.getElementById('saldoValue').textContent = value;
+            document.getElementById('inputSaldo').value = value;
+        }
+
+        // Sync saldo range
+        function syncSaldoRange() {
+            const value = document.getElementById('inputSaldo').value;
+            document.getElementById('inputSaldoRange').value = value;
+            document.getElementById('saldoValue').textContent = value;
+        }
+
+        // Update gasto value display
+        function updateGastoValue() {
+            const value = document.getElementById('inputGastoRange').value;
+            document.getElementById('gastoValue').textContent = value;
+            document.getElementById('inputGasto').value = value;
+        }
+
+        // Sync gasto range
+        function syncGastoRange() {
+            const value = document.getElementById('inputGasto').value;
+            document.getElementById('inputGastoRange').value = value;
+            document.getElementById('gastoValue').textContent = value;
+        }
+
+        // Render cards
+        function renderCards() {
+            const container = document.getElementById('container');
+            container.innerHTML = '';
+
+            if (filiais.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <div class="empty-state-title">Nenhuma filial adicionada</div>
+                        <div class="empty-state-text">Clique em "Adicionar Filial" para começar</div>
+                    </div>
+                `;
+                return;
+            }
+
+            filiais.forEach(filial => {
+                const dias = calculateDays(filial.saldo, filial.gasto);
+                const dataRecarga = calculateRechargeDate(filial.saldo, filial.gasto, filial.dataRecarga);
+                const statusClass = getStatusClass(dias);
+                const isAlert = statusClass === 'alert';
+                const isWarning = statusClass === 'warning';
+
+                const card = document.createElement('div');
+                card.className = `card ${isAlert ? 'alert' : ''} ${isWarning ? 'warning' : ''}`;
+                card.id = `card-${filial.id}`;
+
+                card.innerHTML = `
+                    <div class="card-header">
+                        <div class="card-title-section">
+                            <div class="card-title">${filial.nome}</div>
+                            <div class="card-id">ID: ${filial.id}</div>
+                        </div>
+                        <div class="card-buttons">
+                            <button class="btn-icon" onclick="openModal('${filial.id}'); event.stopPropagation();" title="Editar">✎</button>
+                            <button class="btn-icon danger" onclick="deleteFilial('${filial.id}'); event.stopPropagation();" title="Deletar">✕</button>
+                        </div>
+                    </div>
+
+                    <div class="card-values">
+                        <div class="value-item">
+                            <div class="value-label">Saldo</div>
+                            <div class="value-amount">R$ ${filial.saldo.toLocaleString('pt-BR')}</div>
+                        </div>
+                        <div class="value-item">
+                            <div class="value-label">Gasto</div>
+                            <div class="value-amount secondary">R$ ${filial.gasto.toLocaleString('pt-BR')}</div>
+                        </div>
+                    </div>
+
+                    <div class="card-info">
+                        <div class="info-item ${statusClass}">
+                            <div class="info-label">Dias</div>
+                            <div class="info-value">${dias}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Recarga</div>
+                            <div class="info-value" style="font-size: 0.9rem;">${dataRecarga}</div>
+                        </div>
+                    </div>
+                `;
+
+                card.addEventListener('click', () => {
+                    selectedCard = filial.id;
+                    updateBlurEffect();
+                });
+
+                container.appendChild(card);
+            });
+
+            updateBlurEffect();
+        }
+
+        // Update blur effect
+        function updateBlurEffect() {
+            const cards = document.querySelectorAll('.card');
+            cards.forEach(card => {
+                if (selectedCard && card.id !== `card-${selectedCard}`) {
+                    card.classList.add('blurred');
+                } else {
+                    card.classList.remove('blurred');
+                }
+                
+                if (selectedCard && card.id === `card-${selectedCard}`) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+        }
+
+        // Click outside to deselect
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.card') && !e.target.closest('.modal') && !e.target.closest('button')) {
+                selectedCard = null;
+                updateBlurEffect();
+            }
+        });
+
+        // Close modal on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+
+        // Event listeners
+        document.getElementById('btnAddFilial').addEventListener('click', addFilial);
+
+        // Initialize
+        loadFiliais();
+    </script>
+</body>
+</html>
 
